@@ -189,6 +189,8 @@
     if (view === "my-progress") {
       if (["view", "b"].includes(action)) tabs.find((tab) => tab.dataset.view === lastView).click();
       else if (["lt", "rt", "up", "down"].includes(action)) scroll(["lt", "up"].includes(action) ? -1 : 1);
+      else if (["left", "right"].includes(action)) navigate(action, controls($("my-progress")));
+      else if (action === "a") activate(activeControl(controls($("my-progress"))));
       return;
     }
 
@@ -421,7 +423,7 @@
     let hint;
     if (capture) hint = "Input paused for assignment";
     else if (dialog) hint = "D-pad / left stick: move · A: select · ←→: change option · LT / RT: scroll · B / View: close";
-    else if (view === "my-progress") hint = "LT / RT: scroll · B / View: back";
+    else if (view === "my-progress") hint = "LT / RT: scroll · ←→: backup controls · A: select · B / View: back";
     else if (onCards()) {
       hint = "LT / RT: previous / next · X: flip · A: facts / selected control · ←→: card controls · ↑↓: scroll";
       if (!fullscreenLayout) hint += " · Y: Explorer";

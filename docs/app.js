@@ -15,6 +15,30 @@ try {
   saved = null;
 }
 const count = (value) => Number.isSafeInteger(value) && value >= 0 ? value : 0;
+const emptyGameStats = () => ({ plays: 0, points: 0, best: 0, answered: 0, correct: 0, streak: 0, longest: 0 });
+
+function cleanGameStats(raw, strict = false) {
+  const stats = {};
+  if (raw === undefined) return stats;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    if (strict) throw Error("Invalid game statistics.");
+    return stats;
+  }
+  for (const [id, entry] of Object.entries(raw)) {
+    const valid = gameButtons.some((button) => button.dataset.game === id) && entry &&
+      Object.keys(emptyGameStats()).every((field) => Number.isSafeInteger(entry[field]) && entry[field] >= 0) &&
+      entry.plays <= entry.answered && entry.correct <= entry.answered && entry.best <= entry.points &&
+      entry.streak <= entry.longest && entry.longest <= entry.correct &&
+      (entry.plays > 0 || Object.keys(emptyGameStats()).every((field) => entry[field] === 0));
+    if (!valid) {
+      if (strict) throw Error("Invalid game statistics.");
+      continue;
+    }
+    stats[id] = Object.fromEntries(Object.keys(emptyGameStats()).map((field) => [field, entry[field]]));
+  }
+  return stats;
+}
+
 const savedPacks = Array.isArray(saved?.packs) ? topicIds.filter((id) => saved.packs.includes(id)) : [];
 const savedTopics = Array.isArray(saved?.topics) ? saved.topics : null;
 const practiceTopics = !savedTopics ? topicIds : topicIds.filter((id) =>
@@ -27,6 +51,7 @@ const preferences = {
   level: saved?.level === "advanced" ? "advanced" : "foundations",
   topics: practiceTopics,
   points: count(saved?.points),
+  gameStats: cleanGameStats(saved?.gameStats),
   answered: count(saved?.answered),
   correct: count(saved?.correct),
   bestStreak: count(saved?.bestStreak),
@@ -75,6 +100,7 @@ let answered;
 let streak = 0;
 let roundCorrect = 0;
 let roundPoints = 0;
+let attemptCounted = false;
 let cardIndex = 0;
 let flipped = false;
 let storageAvailable = true;
@@ -88,6 +114,7 @@ function show(view, focus = true) {
     else tab.removeAttribute("aria-current");
   }
   if (view === "my-progress") renderProgress();
+  if (view === "play") renderLifetimePoints();
   if (view === "learn") recordExploration();
   if (focus) {
     const heading = view !== "play" ? view + "-title" :
@@ -97,7 +124,16 @@ function show(view, focus = true) {
 }
 
 function grade(right, correct, explanation) {
+  if (answered) return;
   answered = true;
+  const stats = preferences.gameStats[gameMode] ??= emptyGameStats();
+  if (!attemptCounted) {
+    stats.plays++;
+    attemptCounted = true;
+  }
+  stats.answered++;
+  stats.streak = right ? stats.streak + 1 : 0;
+  stats.longest = Math.max(stats.longest, stats.streak);
   preferences.answered++;
   let award = 0;
   if (right) {
@@ -107,12 +143,15 @@ function grade(right, correct, explanation) {
     preferences.correct++;
     roundCorrect++;
     roundPoints += award;
+    stats.correct++;
+    stats.points += award;
+    stats.best = Math.max(stats.best, roundPoints);
     preferences.bestStreak = Math.max(preferences.bestStreak, streak);
   } else {
     streak = 0;
   }
   storageAvailable = save();
-  $("points").textContent = `${preferences.points.toLocaleString()} pts`;
+  renderLifetimePoints();
   const result = right ? `Correct! +${award} points` : `Correct answer: ${correct}`;
   $("feedback").append(make("strong", result), make("p", explanation));
   if (!storageAvailable) $("feedback").append(make("p", "Points are available for this visit. Browser storage is unavailable."));
@@ -172,7 +211,7 @@ function renderQuestion(focus = false) {
   const isOrder = gameMode === "order";
   const isMoon = gameMode === "moons";
   $("progress").textContent = `Question ${position + 1} of ${deck.length}`;
-  $("points").textContent = `${preferences.points.toLocaleString()} pts`;
+  renderLifetimePoints();
   $("topic").textContent = isMoon ? "Match the Moon to Its Planet" : topics[card.topic];
   $("feedback").replaceChildren();
   $("next").hidden = true;
@@ -267,6 +306,7 @@ function start(previousId) {
   streak = 0;
   roundCorrect = 0;
   roundPoints = 0;
+  attemptCounted = false;
   showQuestionCard();
   renderQuestion();
   document.dispatchEvent(new Event("cq-round-state"));
@@ -394,17 +434,134 @@ function renderLearnProgress() {
   $("mastery").classList.toggle("is-mastered", marked);
 }
 
-function renderProgress() {
-  $("total-points").textContent = preferences.points.toLocaleString();
-  $("cards-explored").textContent = `${enabledCount(preferences.explored)} / ${learnCards.length}`;
-  $("cards-mastered").textContent = `${enabledCount(preferences.mastered)} / ${learnCards.length}`;
-  $("total-answered").textContent = preferences.answered.toLocaleString();
-  $("total-correct").textContent = preferences.correct.toLocaleString();
-  $("best-streak").textContent = preferences.bestStreak.toLocaleString();
-  $("progress-note").textContent = storageAvailable
-    ? "Points and activity are saved in this browser. Activity tracking began in version 0.2.0."
-    : "Progress is available for this visit. Browser storage is unavailable.";
+function renderLifetimePoints() {
+  const points = preferences.points.toLocaleString();
+  $("points").textContent = `${points} pts`;
+  $("play-lifetime-points").textContent = `${points} lifetime points`;
+  $("total-points").textContent = points;
 }
+
+function renderProgress() {
+  renderLifetimePoints();
+  for (const [id, cards] of [["cards-explored", preferences.explored], ["cards-mastered", preferences.mastered]]) {
+    const total = learnCards.length;
+    const value = enabledCount(cards);
+    $(id).textContent = `${value} / ${total}`;
+    $(id + "-bar").max = total || 1;
+    $(id + "-bar").value = value;
+  }
+
+  const results = $("game-progress");
+  results.replaceChildren();
+  for (const button of gameButtons) {
+    const stats = preferences.gameStats[button.dataset.game] || emptyGameStats();
+    const section = make("section");
+    section.className = "panel game-progress-card";
+    const metrics = make("dl");
+    const number = (value) => value.toLocaleString();
+    for (const [label, value] of [
+      ["Times played", number(stats.plays)],
+      ["Lifetime points", number(stats.points)],
+      ["Best game score", stats.plays ? number(stats.best) : "—"],
+      ["Correct / answered", `${number(stats.correct)} / ${number(stats.answered)}`],
+      ["Accuracy", stats.answered ? Math.round(100 * stats.correct / stats.answered) + "%" : "—"],
+      ["Current / longest streak", `${number(stats.streak)} / ${number(stats.longest)}`]
+    ]) {
+      const metric = make("div");
+      metric.append(make("dt", label), make("dd", value));
+      metrics.append(metric);
+    }
+    section.append(make("h3", button.textContent), metrics);
+    results.append(section);
+  }
+  const trackedPoints = Object.values(preferences.gameStats).reduce((sum, stats) => sum + stats.points, 0);
+  const olderPoints = Math.max(0, preferences.points - trackedPoints);
+  $("progress-note").textContent = "Per-game tracking starts with this update." +
+    (olderPoints ? ` Lifetime points include ${olderPoints.toLocaleString()} earlier points without a game breakdown.` : "") +
+    (!storageAvailable ? " Browser storage is unavailable for this visit." : "");
+}
+
+const backupFields = ["points", "answered", "correct", "bestStreak", "explored", "mastered", "gameStats"];
+const backupApp = "quiztrekker.cosmic-quest.progress";
+
+function readProgressBackup(text) {
+  const backup = JSON.parse(text);
+  if (backup?.app !== backupApp || backup.version !== 1 || !backup.progress) throw Error("Choose a Cosmic Quest progress backup.");
+  const progress = backup.progress;
+  for (const field of ["points", "answered", "correct", "bestStreak"]) {
+    if (!Number.isSafeInteger(progress[field]) || progress[field] < 0) throw Error("Invalid progress totals.");
+  }
+  if (progress.correct > progress.answered || progress.bestStreak > progress.correct) throw Error("Invalid progress totals.");
+  const gameStats = cleanGameStats(progress.gameStats, true);
+  for (const field of ["points", "answered", "correct"]) {
+    if (Object.values(gameStats).reduce((sum, stats) => sum + stats[field], 0) > progress[field]) {
+      throw Error("Game totals exceed the saved lifetime totals.");
+    }
+  }
+  for (const field of ["explored", "mastered"]) {
+    if (!Array.isArray(progress[field]) || progress[field].some((id) => !allCards.some((card) => card.id === id))) {
+      throw Error("Invalid saved cards.");
+    }
+  }
+  return {
+    points: progress.points, answered: progress.answered, correct: progress.correct,
+    bestStreak: progress.bestStreak, explored: savedCardIds(progress.explored),
+    mastered: savedCardIds(progress.mastered), gameStats
+  };
+}
+
+$("export-progress").addEventListener("click", () => {
+  const progress = Object.fromEntries(backupFields.map((field) => [field, preferences[field]]));
+  const data = new Blob([JSON.stringify({ app: backupApp, version: 1, progress })], { type: "application/json" });
+  const url = URL.createObjectURL(data);
+  const link = make("a");
+  link.href = url;
+  link.download = "cosmic-quest-progress.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+const importDialog = $("progress-import");
+const backupFile = $("progress-file");
+let pendingBackup;
+$("import-progress").addEventListener("click", () => {
+  pendingBackup = undefined;
+  backupFile.value = "";
+  $("apply-progress").disabled = true;
+  $("import-status").textContent = "";
+  importDialog.showModal();
+});
+backupFile.addEventListener("change", async () => {
+  const file = backupFile.files[0];
+  pendingBackup = undefined;
+  $("apply-progress").disabled = true;
+  $("import-status").textContent = "";
+  if (!file) return;
+  try {
+    const progress = readProgressBackup(await file.text());
+    if (backupFile.files[0] !== file || !importDialog.open) return;
+    pendingBackup = progress;
+    $("apply-progress").disabled = false;
+    $("import-status").textContent = "Backup ready to import.";
+  } catch (error) {
+    if (backupFile.files[0] === file && importDialog.open) {
+      $("import-status").textContent = error instanceof SyntaxError ? "The backup file is not valid JSON." : error.message;
+    }
+  }
+});
+$("apply-progress").addEventListener("click", () => {
+  if (!pendingBackup) return;
+  Object.assign(preferences, pendingBackup);
+  pendingBackup = undefined;
+  if (gameMode) {
+    gameMode = null;
+    openGameMenu(false);
+  }
+  storageAvailable = save();
+  renderLearnProgress();
+  renderProgress();
+  importDialog.close();
+});
 
 function updatePools() {
   const current = learnCards[cardIndex]?.id;
@@ -469,6 +626,7 @@ function showRoundResults() {
 }
 
 $("next").addEventListener("click", () => {
+  if (!answered) return;
   if (position + 1 === deck.length) showRoundResults();
   else {
     position++;
@@ -592,10 +750,8 @@ for (const button of gameButtons) {
   button.addEventListener("click", () => {
     $("game-menu").hidden = true;
     $("quiz").hidden = false;
-    if (gameMode !== button.dataset.game) {
-      gameMode = button.dataset.game;
-      start();
-    }
+    gameMode = button.dataset.game;
+    start();
     const heading = $("round-results").hidden ? $("play-title") : $("round-title");
     $("play").setAttribute("aria-labelledby", heading.id);
     heading.focus();
