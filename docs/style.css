@@ -755,3 +755,6 @@ summary:focus-visible, [data-pad-focus]:focus {
   border-color: #c39c52;
   color: var(--gold);
 }
+
+#favorites-hint { margin: .65rem 0 0; color: var(--muted); font-size: .875rem; }
+#favorite-confirm-title { margin: 0; }

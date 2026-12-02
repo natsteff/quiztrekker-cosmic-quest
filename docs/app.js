@@ -544,6 +544,15 @@ $("copy-share-url").addEventListener("click", async () => {
 
 $("settings-open").addEventListener("click", () => $("settings").showModal());
 $("settings").addEventListener("close", recordExploration);
+const favoriteDialog = $("favorite-confirm");
+let removeFavorite;
+favoriteDialog.querySelector("form").addEventListener("submit", (event) => {
+  if (event.submitter?.value === "remove") removeFavorite?.();
+});
+favoriteDialog.addEventListener("close", () => {
+  if (!favoriteDialog.open) removeFavorite = undefined;
+});
+
 for (const button of gameButtons) {
   const id = button.dataset.game;
   const row = make("div");
@@ -562,10 +571,21 @@ for (const button of gameButtons) {
   };
   star.addEventListener("click", () => {
     const index = preferences.favorites.indexOf(id);
-    if (index < 0) preferences.favorites.push(id);
-    else preferences.favorites.splice(index, 1);
-    storageAvailable = save();
-    renderFavorite();
+    if (index < 0) {
+      preferences.favorites.push(id);
+      storageAvailable = save();
+      renderFavorite();
+      return;
+    }
+
+    if (favoriteDialog.open) return;
+    $("favorite-confirm-title").textContent = `Remove ${button.textContent} from favorites?`;
+    removeFavorite = () => {
+      preferences.favorites = preferences.favorites.filter((favorite) => favorite !== id);
+      storageAvailable = save();
+      renderFavorite();
+    };
+    favoriteDialog.showModal();
   });
   renderFavorite();
 
