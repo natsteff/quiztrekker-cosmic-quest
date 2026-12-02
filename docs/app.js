@@ -5,6 +5,7 @@ const fullscreenLayout =
 document.documentElement.classList.toggle("tv-layout", fullscreenLayout);
 
 const key = "quiztrekker.cosmic-quest.v1";
+const gameButtons = [...$("games").querySelectorAll("[data-game]")];
 const topicIds = Object.keys(topics);
 const originalPacks = ["solar", "scale", "stars", "universe"];
 let saved;
@@ -30,7 +31,9 @@ const preferences = {
   correct: count(saved?.correct),
   bestStreak: count(saved?.bestStreak),
   explored: savedCardIds(saved?.explored),
-  mastered: savedCardIds(saved?.mastered)
+  mastered: savedCardIds(saved?.mastered),
+  favorites: gameButtons.map((button) => button.dataset.game)
+    .filter((id) => Array.isArray(saved?.favorites) && saved.favorites.includes(id))
 };
 if (!preferences.packs.some((id) => preferences.topics.includes(id))) {
   preferences.topics.push(preferences.packs[0]);
@@ -541,7 +544,31 @@ $("copy-share-url").addEventListener("click", async () => {
 
 $("settings-open").addEventListener("click", () => $("settings").showModal());
 $("settings").addEventListener("close", recordExploration);
-for (const button of document.querySelectorAll("[data-game]")) {
+for (const button of gameButtons) {
+  const id = button.dataset.game;
+  const row = make("div");
+  row.className = "game-entry";
+  button.before(row);
+  const star = make("button");
+  star.type = "button";
+  star.className = "game-favorite";
+  star.setAttribute("aria-label", `Favorite ${button.textContent}`);
+  row.append(button, star);
+
+  const renderFavorite = () => {
+    const selected = preferences.favorites.includes(id);
+    star.textContent = selected ? "★" : "☆";
+    star.setAttribute("aria-pressed", String(selected));
+  };
+  star.addEventListener("click", () => {
+    const index = preferences.favorites.indexOf(id);
+    if (index < 0) preferences.favorites.push(id);
+    else preferences.favorites.splice(index, 1);
+    storageAvailable = save();
+    renderFavorite();
+  });
+  renderFavorite();
+
   button.addEventListener("click", () => {
     $("game-menu").hidden = true;
     $("quiz").hidden = false;

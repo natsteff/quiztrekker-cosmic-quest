@@ -735,3 +735,23 @@ summary:focus-visible, [data-pad-focus]:focus {
 #copy-share-url { justify-self: start; }
 #share-status { margin: 0; color: var(--muted); }
 #share-status:empty { display: none; }
+
+.game-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .4rem;
+}
+
+#games .game-favorite {
+  display: grid;
+  place-items: center;
+  min-width: 2.9rem;
+  padding: .3rem;
+  color: var(--muted);
+  font-size: 1.35rem;
+}
+
+#games .game-favorite[aria-pressed="true"] {
+  border-color: #c39c52;
+  color: var(--gold);
+}

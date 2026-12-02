@@ -198,6 +198,11 @@
         focus(controls($("game-menu"))[0]);
         return;
       }
+      if (action === "x" && !$("game-menu").hidden) {
+        const focused = activeControl(controls($("game-menu")));
+        focused?.closest(".game-entry")?.querySelector(".game-favorite").click();
+        return;
+      }
       if (quiz()) {
         if (action === "rt") {
           if (answered) click("next");
@@ -429,7 +434,8 @@
       else if (direct) hint = face.slice(0, options.length).join(" / ").toUpperCase() + ": answer";
       else if (gameMode === "order") hint = "D-pad / left stick: move · A: add / remove · LT: undo · RT: check order";
       else hint = "D-pad / left stick: move · A: answer";
-    } else hint = "D-pad / left stick: move · A: select";
+    } else if (!$("game-menu").hidden) hint = "D-pad / left stick: move · A: select · X: toggle favorite";
+    else hint = "D-pad / left stick: move · A: select";
     if (!dialog && view === "play") hint += " · View: games";
     if (!dialog) hint += " · LB / RB: tabs · Menu: Settings";
     if (!capture) hint += " · Right stick ↑↓: scroll";
