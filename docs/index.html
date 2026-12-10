@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="cq-release" content="0.15.0">
+<meta name="cq-release" content="0.15.1">
 <meta name="theme-color" content="#0a0c20">
 <meta name="description" content="Explore the science of space in a bite-sized quiz game.">
 <title>QuizTrekker: Cosmic Quest</title>
@@ -12,13 +12,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
-<link rel="stylesheet" href="style.css?v=0.15.0">
-<script src="content.js?v=0.15.0" defer></script>
-<script src="explorer.js?v=0.15.0" defer></script>
-<script src="learn.js?v=0.15.0" defer></script>
-<script src="app.js?v=0.15.0" defer></script>
-<script src="gamepad.js?v=0.15.0" defer></script>
-<script src="updates.js?v=0.15.0" defer></script>
+<link rel="stylesheet" href="style.css?v=0.15.1">
+<script src="content.js?v=0.15.1" defer></script>
+<script src="explorer.js?v=0.15.1" defer></script>
+<script src="learn.js?v=0.15.1" defer></script>
+<script src="app.js?v=0.15.1" defer></script>
+<script src="gamepad.js?v=0.15.1" defer></script>
+<script src="updates.js?v=0.15.1" defer></script>
 <header class="shell">
   <button id="about-open" type="button" aria-label="About QuizTrekker Cosmic Quest" aria-haspopup="dialog">
     <img class="logo" src="assets/logo.png" alt="">
@@ -57,6 +57,11 @@
     <article id="question-card" class="panel" tabindex="0" aria-labelledby="play-title">
       <p class="eyebrow" id="topic"></p>
       <h1 id="play-title" tabindex="-1">Cosmic Quest</h1>
+      <div id="feedback" role="status"></div>
+      <div class="actions quiz-feedback-actions">
+        <button id="study" hidden>Open Learn card</button>
+        <button id="next" class="primary" hidden>Next question</button>
+      </div>
       <figure id="quiz-image" hidden><img alt=""><figcaption hidden></figcaption></figure>
       <div id="choices" class="choices" aria-label="Answer choices"></div>
       <div id="order-tools" hidden>
@@ -66,11 +71,6 @@
           <button id="order-clear">Clear</button>
           <button id="order-submit" class="primary">Submit order</button>
         </div>
-      </div>
-      <div id="feedback" role="status"></div>
-      <div class="actions">
-        <button id="study" hidden>Open Learn card</button>
-        <button id="next" class="primary" hidden>Next question</button>
       </div>
     </article>
     </div>
@@ -228,7 +228,7 @@
       <button id="apply-update" type="button" class="primary" hidden>Update and reload</button>
       <p id="update-status" role="status"></p>
     </section>
-    <p id="app-version">Version 0.15.0</p>
+    <p id="app-version">Version 0.15.1</p>
   </dialog>
   <dialog id="favorite-confirm" aria-labelledby="favorite-confirm-title">
     <h2 id="favorite-confirm-title"></h2>

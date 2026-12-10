@@ -152,15 +152,18 @@ function grade(right, correct, explanation) {
   }
   storageAvailable = save();
   renderLifetimePoints();
-  const result = right ? `Correct! +${award} points` : `Correct answer: ${correct}`;
+  const result = gameMode === "order"
+    ? (right ? `Correct order! +${award} points` : "Correct order")
+    : (right ? `Correct: ${correct} · +${award} points` : `Correct answer: ${correct}`);
   $("feedback").append(make("strong", result), make("p", explanation));
   if (!storageAvailable) $("feedback").append(make("p", "Points are available for this visit. Browser storage is unavailable."));
   $("study").hidden = false;
   $("next").hidden = false;
   const final = position + 1 === deck.length;
   $("next").textContent = final ? "Round results" : "Next question";
-  if (final) showRoundResults();
-  else $("next").focus();
+  $("question-card").scrollTop = 0;
+  $("next").focus({ preventScroll: true });
+  if (final) document.dispatchEvent(new Event("cq-round-state"));
 }
 
 function updateOrderControls() {

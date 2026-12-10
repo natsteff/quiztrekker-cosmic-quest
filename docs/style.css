@@ -19,7 +19,8 @@ h1{font-size:clamp(1.5rem,4.5vw,2.2rem);line-height:1.17;margin:.25rem 0 1rem;le
 .choices button:disabled{cursor:default;opacity:1}
 .choices [data-result="correct"]{background:#153d39;border-color:#75d6b9}
 .choices [data-result="wrong"]{background:#492640;border-color:#f1a8bc}
-#feedback:not(:empty){margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--edge)}
+#feedback:not(:empty){margin-top:.65rem;padding-top:.6rem;border-top:1px solid var(--edge)}
+.quiz-feedback-actions:has(button:not([hidden])){margin-bottom:.85rem}
 #feedback p{margin:.35rem 0;color:var(--muted)}
 .actions{display:flex;flex-wrap:wrap;gap:.55rem}
 .actions:not(:empty):has(button:not([hidden])){margin-top:1rem}
